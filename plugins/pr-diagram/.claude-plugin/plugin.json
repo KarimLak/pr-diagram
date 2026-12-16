@@ -1,0 +1,27 @@
+{
+  "name": "pr-diagram",
+  "displayName": "PR Diagram",
+  "version": "1.3.1",
+  "description": "Puts a Mermaid diagram of what each pull request changes into its description, so reviewers see the shape of the change before reading the diff. Picks a sequence, flowchart, state, ER, class or component diagram from the code, and GitHub and GitLab draw it natively.",
+  "icon": "./.claude-plugin/icon.png",
+  "author": {
+    "name": "KarimLak",
+    "url": "https://github.com/KarimLak"
+  },
+  "homepage": "https://github.com/KarimLak/pr-diagram",
+  "repository": "https://github.com/KarimLak/pr-diagram",
+  "license": "MIT",
+  "keywords": [
+    "mermaid",
+    "diagram",
+    "pull-request",
+    "code-review",
+    "visualization",
+    "documentation",
+    "github",
+    "gitlab"
+  ],
+  "documentationUrl": "https://github.com/KarimLak/pr-diagram#readme",
+  "supportUrl": "https://github.com/KarimLak/pr-diagram/issues",
+  "privacyPolicyUrl": "https://github.com/KarimLak/pr-diagram/blob/main/plugins/pr-diagram/PRIVACY.md"
+}

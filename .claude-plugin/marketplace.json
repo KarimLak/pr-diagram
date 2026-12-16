@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "pr-diagram",
+  "description": "A Mermaid diagram of what each pull request changes, written into the PR description.",
+  "owner": {
+    "name": "KarimLak",
+    "url": "https://github.com/KarimLak"
+  },
+  "plugins": [
+    {
+      "name": "pr-diagram",
+      "description": "Puts a Mermaid diagram of what each pull request changes into its description, so reviewers see the shape of the change before reading the diff. Picks a sequence, flowchart, state, ER, class or component diagram from the code, and GitHub and GitLab draw it natively.",
+      "source": "./plugins/pr-diagram",
+      "category": "development",
+      "homepage": "https://github.com/KarimLak/pr-diagram"
+    }
+  ]
+}
