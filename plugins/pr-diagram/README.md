@@ -10,43 +10,154 @@ A skill that adds a Mermaid diagram of **what a pull request changes** to the PR
 
 ## Examples
 
-The skill picks the diagram from the shape of the change. Each one lands in the PR description under a `## Diagram` heading, with a one-line caption; green marks what the PR adds, yellow what it changes. These are the diagrams as GitHub draws them.
+The skill picks the diagram from the shape of the change. Each one lands in the PR description under a `## Diagram` heading, with a one-line caption; green marks what the PR adds, yellow what it changes.
 
 ### Sequence diagram: a new request path
 
 *PR: "Let users upload a profile photo".* The new flow is shaded; loading the profile is there for context.
 
-![Sequence diagram of a new profile photo upload flow, with the new steps shaded green](images/sequence.png)
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as web app
+    participant A as media-api
+    participant S as object storage
+    participant Q as thumbnail queue
+    U->>W: Open profile
+    W->>A: GET /profile
+    rect rgba(46,160,67,0.15)
+    U->>W: Picks a photo
+    W->>A: POST /uploads
+    A-->>W: upload id and target, valid 10 min
+    W->>S: PUT photo
+    W->>A: POST /uploads/id/complete
+    A->>Q: enqueue MakeThumbnails
+    alt thumbnails ready
+        A-->>W: 200 with image sizes
+    else still processing
+        A-->>W: 202, poll again
+    end
+    end
+```
 
 ### Flowchart: logic behind a feature flag
 
 *PR: "Semantic search behind the `semantic-search` flag".* Both branches are drawn, so reviewers see the flag-off path is untouched.
 
-![Flowchart of a search request split by the semantic-search flag, new path in green](images/flowchart.png)
+```mermaid
+flowchart TD
+    req["GET /search?q=term"] --> flag{"semantic-search flag"}
+    flag -->|"flag off"| kw["KeywordSearch.run()"]
+    flag -->|"flag on"| emb["EmbeddingSearch.run()"]
+    emb --> idx[("vector index")]
+    emb -->|"no results"| kw
+    kw --> page["SearchResultsPage"]
+    emb --> page
+    classDef added fill:#dafbe1,stroke:#1a7f37,color:#000
+    class flag,emb,idx added
+```
 
 ### State diagram: a new step in a lifecycle
 
 *PR: "Let customers request refunds".* Two new states join the order lifecycle.
 
-![State diagram of an order lifecycle with the new RefundRequested and Refunded states in green](images/state.png)
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Paid: payment captured
+    Pending --> Cancelled: customer cancels
+    Paid --> Shipped: label printed
+    Shipped --> Delivered: carrier confirms
+    Paid --> RefundRequested: customer asks
+    Delivered --> RefundRequested: within 30 days
+    RefundRequested --> Refunded: approved
+    RefundRequested --> Paid: rejected
+    Refunded --> [*]
+    Delivered --> [*]
+    Cancelled --> [*]
+    classDef added fill:#dafbe1,stroke:#1a7f37,color:#000
+    class RefundRequested, Refunded added
+```
 
 ### ER diagram: new tables and relations
 
 *PR: "Comments and likes on posts".* `COMMENTS` and `COMMENT_LIKES` are new; the tables they point to are drawn without their columns.
 
-![ER diagram of the new COMMENTS and COMMENT_LIKES tables and their relations](images/er.png)
+```mermaid
+erDiagram
+    USERS ||--o{ POSTS : "writes"
+    POSTS ||--o{ COMMENTS : "has"
+    USERS ||--o{ COMMENTS : "writes"
+    COMMENTS ||--o{ COMMENT_LIKES : "receives"
+    USERS ||--o{ COMMENT_LIKES : "gives"
+    COMMENTS {
+        bigint id PK
+        bigint post_id FK
+        bigint author_id FK
+        text body
+        datetime created_at
+    }
+    COMMENT_LIKES {
+        bigint comment_id PK, FK
+        bigint user_id PK, FK
+        datetime created_at
+    }
+```
 
 ### Class diagram: a new abstraction
 
 *PR: "Put payments behind a `PaymentGateway` interface".* Checkout stops calling Stripe directly, and tests get a fake.
 
-![Class diagram of a new PaymentGateway interface with Stripe and fake implementations](images/class.png)
+```mermaid
+classDiagram
+    class CheckoutService {
+        +placeOrder(cart) Order
+    }
+    class PaymentGateway {
+        <<interface>>
+        +charge(amount, card) Payment
+        +refund(paymentId) Refund
+    }
+    class StripeGateway {
+        +charge(amount, card) Payment
+        +refund(paymentId) Refund
+    }
+    class FakeGateway {
+        +charge(amount, card) Payment
+        +refund(paymentId) Refund
+    }
+    CheckoutService --> PaymentGateway : uses
+    PaymentGateway <|.. StripeGateway
+    PaymentGateway <|.. FakeGateway
+    style PaymentGateway fill:#dafbe1,stroke:#1a7f37,color:#000
+    style FakeGateway fill:#dafbe1,stroke:#1a7f37,color:#000
+    style CheckoutService fill:#fff8c5,stroke:#9a6700,color:#000
+    style StripeGateway fill:#fff8c5,stroke:#9a6700,color:#000
+```
 
 ### Component graph: a refactor, before and after
 
 *PR: "Move notifications out of web-api into a worker".*
 
-![Component graph of notifications moving from web-api into a queue and a worker, before and after](images/component.png)
+```mermaid
+flowchart TB
+    subgraph before["Before"]
+        direction LR
+        api1["web-api"] -->|"sends inline"| smtp1["SMTP"]
+    end
+    subgraph after["After"]
+        direction LR
+        api2["web-api"] -->|"publishes NotificationRequested"| q[("notifications queue")]
+        q --> worker["notification-worker"]
+        worker --> smtp2["SMTP"]
+        worker --> push["push service"]
+    end
+    before ~~~ after
+    classDef added fill:#dafbe1,stroke:#1a7f37,color:#000
+    classDef changed fill:#fff8c5,stroke:#9a6700,color:#000
+    class q,worker,push added
+    class api2 changed
+```
 
 ## What it does, and doesn't
 
